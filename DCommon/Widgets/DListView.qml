@@ -112,7 +112,7 @@ ListView {
         Item {
             id: highlightFrame
             readonly property Item row: listView.currentItem
-            readonly property bool animate: listView.animateSelection && listView._selectionMotionReady && !(row?.down ?? false)
+            readonly property bool animate: listView.animateSelection && listView._selectionMotionReady && !orphanSweep.layoutPending && !(row?.down ?? false)
             visible: row !== null
             x: row?.x ?? 0
             y: row?.y ?? 0
@@ -188,10 +188,10 @@ ListView {
         id: orphanSweep
 
         property int frames: 0
-        property bool originUnchecked: false
+        property bool layoutPending: false
 
         function arm() {
-            originUnchecked = true;
+            layoutPending = true;
             frames = 0;
             running = true;
         }
@@ -209,9 +209,9 @@ ListView {
     // Qt can move the origin during layout without emitting originYChanged.
     // afterAnimating comes after layout and before painting.
     Connections {
-        target: orphanSweep.originUnchecked ? listView.Window.window : null
+        target: orphanSweep.layoutPending ? listView.Window.window : null
         function onAfterAnimating() {
-            orphanSweep.originUnchecked = false;
+            orphanSweep.layoutPending = false;
             listView.followOrigin();
         }
     }
